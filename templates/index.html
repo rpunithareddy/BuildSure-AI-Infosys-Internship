@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuildSure AI – Complete Construction Risk Intelligence Platform (M1–M4)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">BS</div>
+        <div>
+          <h1>BuildSure AI</h1>
+          <p class="subtitle">Agentic Construction Risk Intelligence Platform &bull; Complete Milestones 1–4</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="engine-pill">CV Engine: <strong>{{ engine_name }}</strong></span>
+        <button id="btnSeedDemo" class="btn btn-outline-light" type="button" onclick="seedDemoScans()">
+          Run Illustrative Demo Scans
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid" aria-label="Key Performance Indicators">
+      <div class="kpi-card">
+        <span class="kpi-label">Project Risk (M4)</span>
+        <div class="kpi-value" id="kpiOverallRisk">0.0 / 100</div>
+        <span class="kpi-sub" id="kpiHealthSub">Awaiting inspection</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Site Risk (M1)</span>
+        <div class="kpi-value" id="kpiSiteRisk">0.0 / 100</div>
+        <span class="kpi-sub" id="kpiHazardsSub">0 site hazards logged</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">PPE Compliance (M2)</span>
+        <div class="kpi-value text-blue" id="kpiCompliance">0.0%</div>
+        <span class="kpi-sub" id="kpiWorkersSub">0 workers inspected</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Compliance &amp; Ins. (M3)</span>
+        <div class="kpi-value text-blue" id="kpiRegCompliance">0.0%</div>
+        <span class="kpi-sub" id="kpiInsRiskSub">Ins. Risk: 0.0 / 100</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Open Safety Alerts</span>
+        <div class="kpi-value text-warning" id="kpiOpenAlerts">0</div>
+        <span class="kpi-sub" id="kpiViolationsSub">0 PPE violations</span>
+      </div>
+    </section>
+
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="inspectorTab" onclick="switchTab('inspectorTab', this)">
+        1. Live Site &amp; PPE Inspector (M1–M4)
+      </button>
+      <button class="tab-btn" data-tab="analyticsTab" onclick="switchTab('analyticsTab', this)">
+        2. Risk &amp; Safety Analytics (6 Charts)
+      </button>
+      <button class="tab-btn" data-tab="complianceTab" onclick="switchTab('complianceTab', this)">
+        3. Compliance &amp; Insurance (M3)
+      </button>
+      <button class="tab-btn" data-tab="intelligenceTab" onclick="switchTab('intelligenceTab', this)">
+        4. Intelligence &amp; Reports (M4)
+      </button>
+      <button class="tab-btn" data-tab="alertsTab" onclick="switchTab('alertsTab', this)">
+        5. Safety Alerts <span class="badge-pill" id="alertCountBadge">0</span>
+      </button>
+      <button class="tab-btn" data-tab="historyTab" onclick="switchTab('historyTab', this)">
+        6. Assessment History
+      </button>
+    </nav>
+
+    <section id="inspectorTab" class="tab-panel active">
+      <div class="inspector-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2>Site Image Upload &amp; Multi-Agent Pipeline</h2>
+            <p>Runs Vision + Site Risk (M1), Safety/PPE (M2), Compliance &amp; Insurance (M3), and Risk Intelligence Engine (M4).</p>
+          </div>
+          <form id="analyzeForm" onsubmit="submitInspection(event)">
+            <div class="form-group">
+              <label for="projectSelect">Construction Project</label>
+              <select id="projectSelect" name="project_id" required>
+                {% for p in projects %}
+                <option value="{{ p.project_id }}">{{ p.project_name }} ({{ p.location }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="siteZoneInput">Site Zone</label>
+              <select id="siteZoneInput" name="site_zone">
+                <option value="Zone A - Structural Core">Zone A - Structural Core</option>
+                <option value="Zone B - Excavation & Trench">Zone B - Excavation &amp; Trench</option>
+                <option value="Zone C - Crane & Heavy Lift">Zone C - Crane &amp; Heavy Lift</option>
+                <option value="Zone D - High-Rise Scaffolding">Zone D - High-Rise Scaffolding</option>
+                <option value="Zone E - Material Staging Yard">Zone E - Material Staging Yard</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="imageFileInput">Upload Site Image (JPG, PNG, WEBP)</label>
+              <input type="file" id="imageFileInput" name="image" accept=".jpg,.jpeg,.png,.webp" />
+            </div>
+            <div class="form-group">
+              <label for="sampleImageSelect">Or Choose Bundled Sample Site Image</label>
+              <select id="sampleImageSelect" name="sample_image">
+                <option value="">-- Use Uploaded File Above --</option>
+                {% for sf in sample_files %}
+                <option value="{{ sf }}">{{ sf }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" id="btnAnalyze" class="btn btn-primary btn-block">
+              Execute Full M1–M4 Risk Intelligence Scan
+            </button>
+            <div id="analyzeStatus" class="status-msg" role="status"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Annotated Detection Output &amp; Agent Synthesis</h2>
+            <p>Shows worker, helmet, safety vest, and machinery bounding boxes plus M1–M4 findings.</p>
+          </div>
+          <div id="inspectionEmptyState" class="empty-state">
+            <p><strong>No active inspection selected.</strong></p>
+            <p>Upload a construction-site image, select a sample image, or click <em>"Run Illustrative Demo Scans"</em> to inspect results.</p>
+          </div>
+          <div id="inspectionResultContent" class="hidden">
+            <div class="result-scores-row">
+              <div class="mini-score"><span>Site Risk (M1)</span><strong id="resSiteRisk">-</strong></div>
+              <div class="mini-score"><span>PPE Compliance (M2)</span><strong id="resCompliance">-</strong></div>
+              <div class="mini-score"><span>Compliance / Ins. (M3)</span><strong id="resRegIns">-</strong></div>
+              <div class="mini-score"><span>Project Risk (M4)</span><strong id="resOverallRisk">-</strong></div>
+            </div>
+            <div class="annotated-preview">
+              <img id="resAnnotatedImg" src="" alt="Annotated construction site inspection output" />
+            </div>
+            <div class="agent-summaries">
+              <div class="summary-box">
+                <h4>Milestone 1 – Site Risk Agent</h4>
+                <p id="resSiteSummary"></p>
+                <ul id="resHazardsList" class="detail-list"></ul>
+              </div>
+              <div class="summary-box">
+                <h4>Milestone 2 – Safety &amp; PPE Agent</h4>
+                <p id="resSafetySummary"></p>
+                <ul id="resViolationsList" class="detail-list"></ul>
+              </div>
+            </div>
+            <div class="agent-summaries mt-12">
+              <div class="summary-box">
+                <h4>Milestone 3 – Compliance &amp; Insurance</h4>
+                <p id="resComplianceSummary"></p>
+                <p id="resInsuranceSummary"></p>
+              </div>
+              <div class="summary-box">
+                <h4>Milestone 4 – Risk Intelligence Engine</h4>
+                <p id="resIntelligenceSummary"></p>
+                <ul id="resRecommendationsList" class="detail-list"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="analyticsTab" class="tab-panel">
+      <div class="analytics-banner">
+        <div>
+          <h2>Site Risk &amp; Worker Safety Analytics</h2>
+          <p>Live Chart.js visualizations connected to Flask API endpoints and SQLite records.</p>
+        </div>
+        <div id="demoNoticeBanner" class="demo-pill hidden">Includes Illustrative Demo Scans</div>
+      </div>
+      <div id="noChartsDataBanner" class="empty-state mb-16">
+        <p><strong>No assessment data available in SQLite yet.</strong></p>
+        <p>Run a site image inspection in Tab 1 or click <em>"Run Illustrative Demo Scans"</em> in the header to populate all six charts.</p>
+      </div>
+      <div class="charts-grid">
+        <div class="card chart-card">
+          <div class="chart-head"><h3>1. Milestone 1 – Site Hazard Distribution</h3><span class="chart-tag">Bar Chart</span></div>
+          <div class="chart-canvas-wrap"><canvas id="chartHazardDist"></canvas></div>
+          <p class="chart-empty-msg hidden" id="emptyChart1">No hazard records available yet.</p>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-head"><h3>2. Milestone 2 – PPE Compliance Distribution</h3><span class="chart-tag">Doughnut Chart</span></div>
+          <div class="chart-canvas-wrap"><canvas id="chartPpeCompliance"></canvas></div>
+          <p class="chart-empty-msg hidden" id="emptyChart2">No worker PPE inspection records available yet.</p>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-head"><h3>3. Site Risk Score Analysis (0–100)</h3><span class="chart-tag">Bar Chart</span></div>
+          <div class="chart-canvas-wrap"><canvas id="chartRiskScoreComp"></canvas></div>
+          <p class="chart-empty-msg hidden" id="emptyChart3">No assessment risk scores recorded yet.</p>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-head"><h3>4. Risk Trend Analysis Across Assessments</h3><span class="chart-tag">Line Chart</span></div>
+          <div class="chart-canvas-wrap"><canvas id="chartRiskTrend"></canvas></div>
+          <p class="chart-empty-msg hidden" id="emptyChart4">Run at least one assessment to view historical risk trends.</p>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-head"><h3>5. Zone-Wise Risk &amp; PPE Compliance Analytics</h3><span class="chart-tag">Grouped Bar Chart</span></div>
+          <div class="chart-canvas-wrap"><canvas id="chartZoneAnalytics"></canvas></div>
+          <p class="chart-empty-msg hidden" id="emptyChart5">No zone-level analytics data available yet.</p>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-head"><h3>6. Safety Violation Analytics</h3><span class="chart-tag">Bar Chart</span></div>
+          <div class="chart-canvas-wrap"><canvas id="chartViolationDist"></canvas></div>
+          <p class="chart-empty-msg hidden" id="emptyChart6">No PPE violations recorded across inspections.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="complianceTab" class="tab-panel">
+      <div class="card mb-16">
+        <div class="card-header">
+          <h2>Milestone 3 – Insurance Risk &amp; Claims Exposure Assessments</h2>
+          <p>Underwriting exposure tiers, 30-day claim probability estimates, and carrier audit readiness.</p>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Scan #</th><th>Project &amp; Zone</th><th>Ins. Risk Score</th><th>Exposure Tier</th>
+                <th>30-Day Claim Prob.</th><th>Est. Exposure</th><th>Premium Impact</th><th>Audit Readiness</th>
+              </tr>
+            </thead>
+            <tbody id="insuranceTableBody"><tr><td colspan="8" class="text-center">No insurance risk records yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2>Milestone 3 – OSHA 1926 &amp; IS Regulatory Compliance Audit Log</h2>
+          <p>Standard-by-standard policy validation, findings, due dates, and corrective actions.</p>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Scan #</th><th>Standard</th><th>Policy Area</th><th>Zone</th>
+                <th>Status</th><th>Due Date</th><th>Findings &amp; Action</th>
+              </tr>
+            </thead>
+            <tbody id="complianceTableBody"><tr><td colspan="7" class="text-center">No regulatory compliance checks yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="intelligenceTab" class="tab-panel">
+      <div class="inspector-layout mb-16">
+        <div class="card">
+          <div class="card-header">
+            <h2>Milestone 4 – Risk Intelligence Engine</h2>
+            <p>Portfolio health, predicted incident rate, and recurring pattern synthesis across M1–M3.</p>
+          </div>
+          <div class="result-scores-row" style="grid-template-columns: repeat(2, 1fr);">
+            <div class="mini-score"><span>Portfolio Health</span><strong id="intelHealthStatus">-</strong></div>
+            <div class="mini-score"><span>Predicted Incident Rate</span><strong id="intelIncidentRate">0.0%</strong></div>
+            <div class="mini-score"><span>Avg Regulatory Compliance</span><strong id="intelComplianceRate">0.0%</strong></div>
+            <div class="mini-score"><span>Total Est. Liability Exposure</span><strong id="intelExposureUsd">$0</strong></div>
+          </div>
+          <div class="summary-box">
+            <h4>Recurring Risk Patterns &amp; Priority Actions</h4>
+            <ul id="intelPatternsList" class="detail-list"></ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Milestone 4 – Automated Reporting Agent</h2>
+            <p>Generate and download structured Daily Site Reports, Executive Risk Summaries, and Project Health Reports.</p>
+          </div>
+          <div class="form-group">
+            <label for="reportTypeSelect">Report Type</label>
+            <select id="reportTypeSelect">
+              <option value="Executive Risk Summary">Executive Risk Summary</option>
+              <option value="Daily Site Report">Daily Site Report</option>
+              <option value="Project Health Report">Project Health Report</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" onclick="generateReport()">
+            Generate &amp; Save Audit Report
+          </button>
+          <div id="reportActionBar" class="mt-12 hidden">
+            <a id="reportDownloadLink" class="btn btn-secondary" href="#" download>Download Generated Report (.TXT)</a>
+          </div>
+          <div class="summary-box mt-12">
+            <h4>Report Preview</h4>
+            <pre id="reportPreviewBox" class="report-pre">No report generated in this session yet.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="alertsTab" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Safety &amp; Compliance Alerts Center</h2>
+          <p>Real-time alerts triggered by Site Risk (M1), Safety (M2), and Compliance (M3) agents.</p>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>Project</th><th>Zone</th><th>Agent</th><th>Alert Type</th>
+                <th>Severity</th><th>Details</th><th>Timestamp</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="alertsTableBody"><tr><td colspan="10" class="text-center">Loading alerts...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="historyTab" class="tab-panel">
+      <div class="card">
+        <div class="card-header flex-between">
+          <div>
+            <h2>SQLite Assessment History (M1–M4)</h2>
+            <p>Persistent audit log of all site inspections, compliance scores, insurance exposure, and project risk.</p>
+          </div>
+          <button type="button" class="btn btn-danger-outline" onclick="resetHistory()">Clear History</button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>Timestamp</th><th>Project &amp; Zone</th><th>Source</th>
+                <th>Workers &amp; PPE</th><th>Compliance (M3)</th><th>Ins. Risk (M3)</th>
+                <th>Project Risk (M4)</th><th>Annotated Image</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"><tr><td colspan="9" class="text-center">Loading assessment history...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
